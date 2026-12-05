@@ -1,10 +1,13 @@
 Changelog
 =========
 
-## Unreleased
+## 0.9.0
+- Added Git commit and date information to `--version` when available. `-V` prints the version alone.
+- Added public Kubernetes images for Linux AMD64 and ARM64.
 - Updated dependencies, including BIP-39 3.0.
 - Added signed release preparation, a CI gate, and verified publication to GitHub, crates.io, and GHCR.
 - Limited CI token permissions and kept generated passwords out of unit test logs.
+- Added a security policy with private vulnerability reporting instructions.
 
 ## 0.8.2
 - Added Debian (`.deb`) packages to releases, for both x86_64 and aarch64, alongside the existing RPMs.

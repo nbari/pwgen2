@@ -144,6 +144,7 @@ pub fn new() -> Command {
     Command::new("pwgen2")
         .about("password generator")
         .version(env!("CARGO_PKG_VERSION"))
+        .long_version(env!("PWGEN2_LONG_VERSION"))
         .color(ColorChoice::Auto)
         .styles(styles)
         .after_help(

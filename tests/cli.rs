@@ -26,6 +26,21 @@ fn test_help() -> Result<()> {
 }
 
 #[test]
+fn test_version_flags() -> Result<()> {
+    for (flag, version) in [
+        ("-V", env!("CARGO_PKG_VERSION")),
+        ("--version", env!("PWGEN2_LONG_VERSION")),
+    ] {
+        cargo_cmd()?
+            .arg(flag)
+            .assert()
+            .success()
+            .stdout(format!("{} {version}\n", env!("CARGO_PKG_NAME")));
+    }
+    Ok(())
+}
+
+#[test]
 fn test_create_password() -> Result<()> {
     for _ in 0..100 {
         let mut cmd = cargo_cmd()?;

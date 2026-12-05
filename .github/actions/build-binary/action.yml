@@ -61,7 +61,7 @@ runs:
         set -euo pipefail
         binary="target/${TARGET}/release/${NAME}"
         if [[ "$TARGET" == *-windows-* ]]; then binary+=".exe"; fi
-        out="$("$binary" --version)"
+        out="$("$binary" -V)"
         echo "$out"
         if [[ "$out" != "$NAME $VERSION" ]]; then
           echo "::error::The binary does not report version ${VERSION}."
