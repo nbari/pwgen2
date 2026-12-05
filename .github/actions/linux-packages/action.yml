@@ -1,0 +1,83 @@
+name: Linux packages
+description: >-
+  Build the RPM and DEB of an already built release binary. The tools are pinned so a
+  package made later is made the same way; update them deliberately.
+inputs:
+  target:
+    description: Rust target the binary was built for.
+    required: true
+  package:
+    description: Package (binary) name.
+    required: true
+  out:
+    description: Directory that receives the .rpm and .deb files.
+    required: false
+    default: dist
+runs:
+  using: composite
+  steps:
+    # Compiling both tools dominates the job, so the installed binaries are cached; the
+    # key holds the pinned versions, so bumping a version below installs it afresh, and the
+    # compiler version, so a binary built by another compiler is never restored.
+    - id: rustc
+      shell: bash
+      run: echo "version=$(rustc --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+    - id: tools
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cargo/bin/cargo-generate-rpm
+          ~/.cargo/bin/cargo-deb
+        key: linux-packages-${{ runner.os }}-${{ runner.arch }}-rustc-${{ steps.rustc.outputs.version }}-rpm-0.21.1-deb-3.8.0
+
+    - if: steps.tools.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        cargo install cargo-generate-rpm --version 0.21.1 --locked
+        cargo install cargo-deb --version 3.8.0 --locked
+
+    - shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+        PACKAGE: ${{ inputs.package }}
+        OUT: ${{ inputs.out }}
+      run: |
+        set -euo pipefail
+        strip -s "target/${TARGET}/release/${PACKAGE}"
+        # The packagers read the binary from target/release.
+        mkdir -p target/release "${OUT}"
+        ln -sf "../${TARGET}/release/${PACKAGE}" "target/release/${PACKAGE}"
+        cargo generate-rpm
+        cargo deb --no-build --no-strip --locked
+        cp target/generate-rpm/*.rpm target/debian/*.deb "${OUT}/"
+        ls -al "${OUT}"
+
+    - id: info
+      uses: ./.github/actions/crate-info
+
+    # The packages must exist, carry this version and be well-formed.
+    - name: Check the packages
+      shell: bash
+      env:
+        OUT: ${{ inputs.out }}
+        PACKAGE: ${{ inputs.package }}
+        VERSION: ${{ steps.info.outputs.version }}
+      run: |
+        set -euo pipefail
+        shopt -s nullglob
+        debs=("${OUT}"/*.deb)
+        rpms=("${OUT}"/*.rpm)
+        [[ ${#debs[@]} -eq 1 && ${#rpms[@]} -eq 1 ]] || { echo "::error::Expected exactly one .deb and one .rpm in ${OUT}."; exit 1; }
+        case "$(uname -m)" in
+          x86_64) rpm_arch=x86_64; deb_arch=amd64 ;;
+          aarch64) rpm_arch=aarch64; deb_arch=arm64 ;;
+          *) echo "::error::Unsupported runner architecture $(uname -m)."; exit 1 ;;
+        esac
+        [[ "$(dpkg-deb --field "${debs[0]}" Package)" == "$PACKAGE" ]]
+        [[ "$(dpkg-deb --field "${debs[0]}" Version)" == "$VERSION-1" ]]
+        [[ "$(dpkg-deb --field "${debs[0]}" Architecture)" == "$deb_arch" ]]
+        dpkg-deb --contents "${debs[0]}" | awk -v path="./usr/bin/$PACKAGE" '$NF == path {found=1} END {exit !found}'
+        [[ "$(rpm -qp --queryformat '%{NAME} %{VERSION}-%{RELEASE} %{ARCH}' "${rpms[0]}")" == "$PACKAGE $VERSION-1 $rpm_arch" ]]
+        rpm -qpl "${rpms[0]}" | awk -v path="/usr/bin/$PACKAGE" '$0 == path {found=1} END {exit !found}'

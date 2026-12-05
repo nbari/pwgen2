@@ -1,6 +1,11 @@
 Changelog
 =========
 
+## Unreleased
+- Updated dependencies, including BIP-39 3.0.
+- Added signed release preparation, a CI gate, and verified publication to GitHub, crates.io, and GHCR.
+- Limited CI token permissions and kept generated passwords out of unit test logs.
+
 ## 0.8.2
 - Added Debian (`.deb`) packages to releases, for both x86_64 and aarch64, alongside the existing RPMs.
 

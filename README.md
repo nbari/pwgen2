@@ -145,3 +145,7 @@ pwgen2 -m -j
 ```
 
 Mnemonic mode is mutually exclusive with password generation, custom symbol sets, and hash options.
+
+## Releasing
+
+See [RELEASING.md](RELEASING.md) for release preparation, publishing, and download verification.

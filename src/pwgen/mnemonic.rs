@@ -1,5 +1,5 @@
 use anyhow::{Context, Result};
-use bip39::Mnemonic;
+use bip39::{Error, Mnemonic, WordCount};
 
 /// Generates a standard BIP-39 mnemonic phrase.
 ///
@@ -8,8 +8,17 @@ use bip39::Mnemonic;
 /// Returns an error if the requested word count is invalid or mnemonic
 /// generation fails.
 pub fn generate_mnemonic(word_count: usize) -> Result<String> {
-    let mnemonic =
-        Mnemonic::generate(word_count).context("Failed to generate BIP-39 mnemonic phrase")?;
+    let count = match word_count {
+        12 => Ok(WordCount::Words12),
+        15 => Ok(WordCount::Words15),
+        18 => Ok(WordCount::Words18),
+        21 => Ok(WordCount::Words21),
+        24 => Ok(WordCount::Words24),
+        _ => Err(Error::BadWordCount(word_count)),
+    };
+    let mnemonic = count
+        .and_then(Mnemonic::generate)
+        .context("Failed to generate BIP-39 mnemonic phrase")?;
 
     Ok(mnemonic.to_string())
 }

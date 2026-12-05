@@ -233,54 +233,6 @@ mod tests {
     use serde_json::Value;
 
     #[tokio::test]
-    async fn test_handle_password() -> Result<()> {
-        let action = Action::GeneratePassword {
-            pw_length: 10,
-            num_pw: 1,
-            pin: false,
-            alphanumeric: false,
-            hash_mode: HashMode::None,
-            charset: None,
-            json: false,
-        };
-
-        handle(action).await?;
-        Ok(())
-    }
-
-    #[tokio::test]
-    async fn test_handle_pin() -> Result<()> {
-        let action = Action::GeneratePassword {
-            pw_length: 4,
-            num_pw: 1,
-            pin: true,
-            alphanumeric: false,
-            hash_mode: HashMode::None,
-            charset: None,
-            json: false,
-        };
-
-        handle(action).await?;
-        Ok(())
-    }
-
-    #[tokio::test]
-    async fn test_handle_alphanumeric() -> Result<()> {
-        let action = Action::GeneratePassword {
-            pw_length: 12,
-            num_pw: 1,
-            pin: false,
-            alphanumeric: true,
-            hash_mode: HashMode::None,
-            charset: None,
-            json: false,
-        };
-
-        handle(action).await?;
-        Ok(())
-    }
-
-    #[tokio::test]
     async fn test_handle_invalid_password_action() {
         let action = Action::GeneratePassword {
             pw_length: 0,
@@ -333,7 +285,7 @@ mod tests {
         let (entries, first_error) = collect_password_results(&rx, true, &mut output)?;
         assert_eq!(entries.len(), 1);
         assert!(first_error.is_some());
-        assert!(output.is_empty());
+        assert_eq!(output, [0_u8; 0]);
         Ok(())
     }
 
@@ -348,7 +300,7 @@ mod tests {
         let mut output = Vec::new();
         let (entries, first_error) = collect_password_results(&rx, false, &mut output)?;
 
-        assert!(entries.is_empty());
+        assert_eq!(entries, [] as [(String, Option<String>); 0]);
         assert!(first_error.is_some());
         assert_eq!(String::from_utf8(output)?, "secret hashed\n");
         Ok(())

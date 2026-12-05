@@ -79,29 +79,30 @@ pub fn verify_sha512(password: &str, hashed: &str) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pwgen::{config::PasswordConfig, generate_password};
     use anyhow::Result;
 
     #[test]
     fn test_hash_bcrypt() -> Result<()> {
-        let password = "password";
-        let hashed = hash_bcrypt(password)?;
-        assert!(verify_bcrypt(password, &hashed)?);
+        let password = generate_password(&PasswordConfig::alphanumeric(24)?)?;
+        let hashed = hash_bcrypt(&password)?;
+        assert!(verify_bcrypt(&password, &hashed)?);
         Ok(())
     }
 
     #[test]
     fn test_hash_pbkdf2() -> Result<()> {
-        let password = "password";
-        let hashed = hash_pbkdf2(password)?;
-        assert!(verify_pbkdf2(password, &hashed)?);
+        let password = generate_password(&PasswordConfig::alphanumeric(24)?)?;
+        let hashed = hash_pbkdf2(&password)?;
+        assert!(verify_pbkdf2(&password, &hashed)?);
         Ok(())
     }
 
     #[test]
     fn test_hash_sha512() -> Result<()> {
-        let password = "password";
-        let hashed = hash_sha512(password)?;
-        assert!(verify_sha512(password, &hashed)?);
+        let password = generate_password(&PasswordConfig::alphanumeric(24)?)?;
+        let hashed = hash_sha512(&password)?;
+        assert!(verify_sha512(&password, &hashed)?);
         Ok(())
     }
 }

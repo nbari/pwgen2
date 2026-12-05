@@ -4,11 +4,12 @@ name: Test & Build
 on:
   push:
     branches:
-      - '*'
+      - '**'
+  pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   test:
@@ -16,52 +17,94 @@ jobs:
 
   coverage:
     uses: ./.github/workflows/coverage.yml
-    secrets: inherit
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   build:
-    name: Build
+    name: Build (${{ matrix.build }}, ${{ matrix.os }}, ${{ matrix.target }})
     runs-on: ${{ matrix.os }}
     needs: test
-
     strategy:
       matrix:
         include:
           - build: linux
             os: ubuntu-latest
             target: x86_64-unknown-linux-musl
-
+            image_arch: amd64
+          - build: linux-arm
+            os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            image_arch: arm64
           - build: macos
-            os: macos-latest
+            os: macos-15-intel
             target: x86_64-apple-darwin
-
+          - build: macos-arm
+            os: macos-latest
+            target: aarch64-apple-darwin
           - build: windows
             os: windows-latest
             target: x86_64-pc-windows-msvc
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Branch name
-        run: echo "${GITHUB_REF##*/}"
-
-      - name: Get the release version from the tag
-        run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_ENV
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          targets: ${{ matrix.target }}
-
-      - run: sudo apt -y install musl-dev musl-tools
-        if: matrix.build == 'linux'
-
-      - name: Build Linux
-        run: |
-          cargo build --release --locked --target ${{ matrix.target }}
-        if: matrix.build == 'linux'
+          persist-credentials: false
 
       - name: Build
+        id: build
+        uses: ./.github/actions/build-binary
+        with:
+          target: ${{ matrix.target }}
+
+      - name: Package RPM and DEB
+        if: matrix.image_arch != ''
+        uses: ./.github/actions/linux-packages
+        with:
+          target: ${{ matrix.target }}
+          package: ${{ steps.build.outputs.name }}
+
+      - name: Build and test the runtime image
+        if: matrix.image_arch != ''
+        shell: bash
+        env:
+          ARCH: ${{ matrix.image_arch }}
+          TARGET: ${{ matrix.target }}
+          PACKAGE: ${{ steps.build.outputs.name }}
+          VERSION: ${{ steps.build.outputs.version }}
         run: |
-          cargo build --release --locked --target ${{ matrix.target }}
-        if: matrix.build != 'linux'
+          set -euo pipefail
+          bash .github/container/build-native.sh "$ARCH" "target/$TARGET/release/$PACKAGE" "$PACKAGE:ci"
+          bash .github/container/smoke-test.sh "$PACKAGE:ci" "$VERSION"
+
+  crate:
+    name: Crate
+    runs-on: ubuntu-latest
+    needs: test
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/rust-toolchain
+
+      - name: Check the crate
+        run: cargo publish --dry-run --locked
+
+  ci-ok:
+    name: CI OK
+    if: always()
+    needs: [test, build, crate]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every job to have succeeded
+        shell: bash
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for result in $RESULTS; do
+            if [[ "$result" != success ]]; then
+              echo "::error::A required job finished with '$result'."
+              exit 1
+            fi
+          done

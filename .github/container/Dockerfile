@@ -1,0 +1,6 @@
+FROM scratch
+
+ARG TARGETARCH
+COPY --chmod=0555 linux/${TARGETARCH}/pwgen2 /pwgen2
+USER 65532:65532
+ENTRYPOINT ["/pwgen2"]

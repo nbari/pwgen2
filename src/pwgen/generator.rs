@@ -167,7 +167,7 @@ mod tests {
                 .ok_or_else(|| anyhow!("generated password should not be empty"))?;
             assert!(
                 !symbols.contains(&first_char),
-                "Password started with a symbol: {password}"
+                "Password started with a symbol"
             );
         }
         Ok(())
@@ -189,7 +189,7 @@ mod tests {
             let password = generate_password(&config)?;
             assert!(
                 !password.chars().any(|c| AMBIGUOUS_CHARS.contains(c)),
-                "Password contained ambiguous characters: {password}"
+                "Password contained ambiguous characters"
             );
         }
         Ok(())
@@ -212,7 +212,7 @@ mod tests {
             let password = generate_password(&config)?;
             assert!(
                 password.chars().any(|c| symbols.contains(&c)),
-                "Password did not contain symbols: {password}"
+                "Password did not contain symbols"
             );
         }
         Ok(())
@@ -226,10 +226,7 @@ mod tests {
         for _ in 0..1000 {
             let password = generate_password(&config)?;
             let symbol_count = password.chars().filter(|c| symbols.contains(c)).count();
-            assert!(
-                symbol_count <= 7,
-                "Password exceeded symbol policy: {password}"
-            );
+            assert!(symbol_count <= 7, "Password exceeded symbol policy");
         }
         Ok(())
     }
