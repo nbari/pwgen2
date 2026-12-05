@@ -2,7 +2,7 @@ use crate::cli::actions::{Action, HashMode};
 use crate::pwgen::{
     config::PasswordConfig,
     generate_mnemonic, generate_password,
-    hash::{hash_bcrypt, hash_pbkdf2, hash_sha512},
+    hash::{hash_bcrypt, hash_pbkdf2, hash_sha512, validate_bcrypt_length},
 };
 use anyhow::{Context, Error, Result};
 use crossbeam::channel;
@@ -49,6 +49,10 @@ pub async fn handle(action: Action) -> Result<()> {
             };
 
             config.validate()?;
+            if hash_mode == HashMode::Bcrypt {
+                // Every character takes at least one byte. Validate the actual byte length after generation.
+                validate_bcrypt_length(usize::from(pw_length))?;
+            }
             handle_passwords(config, num_pw, hash_mode, json).await
         }
         Action::GenerateMnemonic { word_count, json } => handle_mnemonic_phrase(word_count, json),
@@ -85,15 +89,16 @@ async fn handle_passwords(
 
 fn handle_mnemonic_phrase(word_count: usize, json_output: bool) -> Result<()> {
     let mnemonic = generate_mnemonic(word_count)?;
+    let mut writer = io::stdout().lock();
 
     if json_output {
         let payload = json!([{
             "mnemonic": mnemonic,
             "word_count": word_count,
         }]);
-        println!("{payload}");
+        writeln!(writer, "{payload}")?;
     } else {
-        println!("{mnemonic}");
+        writeln!(writer, "{mnemonic}")?;
     }
 
     Ok(())

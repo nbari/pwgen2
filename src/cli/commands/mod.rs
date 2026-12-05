@@ -90,7 +90,7 @@ fn bcrypt_arg() -> Arg {
     Arg::new("bcrypt")
         .short('b')
         .long("bcrypt")
-        .help("Hash the generated password using Bcrypt")
+        .help("Hash the generated password using Bcrypt (up to 72 bytes)")
         .num_args(0)
         .action(ArgAction::SetTrue)
 }
@@ -119,7 +119,7 @@ fn charset_arg() -> Arg {
         .long("charset")
         .help("Symbols to use for password generation")
         .long_help(
-            "Symbols to use for password generation. Passwords keep symbols sparse and never start with a symbol.",
+            "Symbols to use for password generation. ASCII letters, digits, whitespace, and control characters are invalid. Passwords keep symbols sparse and never start with a symbol.",
         )
         .value_name("symbols")
         .required(false)

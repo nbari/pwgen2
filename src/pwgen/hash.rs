@@ -1,4 +1,4 @@
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use bcrypt::{DEFAULT_COST, hash, verify};
 use pbkdf2::{
     Pbkdf2,
@@ -7,12 +7,21 @@ use pbkdf2::{
 };
 use sha_crypt::ShaCrypt;
 
+pub(crate) fn validate_bcrypt_length(byte_length: usize) -> Result<()> {
+    ensure!(
+        byte_length <= 72,
+        "Bcrypt passwords must be at most 72 bytes"
+    );
+    Ok(())
+}
+
 /// Hashes a password using bcrypt.
 ///
 /// # Errors
 ///
-/// Returns an error if bcrypt hashing fails.
+/// Returns an error if the password exceeds 72 bytes or bcrypt hashing fails.
 pub fn hash_bcrypt(password: &str) -> Result<String> {
+    validate_bcrypt_length(password.len())?;
     hash(password, DEFAULT_COST).context("Failed to hash password using bcrypt")
 }
 
@@ -20,8 +29,9 @@ pub fn hash_bcrypt(password: &str) -> Result<String> {
 ///
 /// # Errors
 ///
-/// Returns an error if bcrypt verification fails.
+/// Returns an error if the password exceeds 72 bytes or bcrypt verification fails.
 pub fn verify_bcrypt(password: &str, hashed: &str) -> Result<bool> {
+    validate_bcrypt_length(password.len())?;
     verify(password, hashed).context("Failed to verify bcrypt password")
 }
 
@@ -87,6 +97,18 @@ mod tests {
         let password = generate_password(&PasswordConfig::alphanumeric(24)?)?;
         let hashed = hash_bcrypt(&password)?;
         assert!(verify_bcrypt(&password, &hashed)?);
+        Ok(())
+    }
+
+    #[test]
+    fn test_bcrypt_length_boundary() -> Result<()> {
+        let password = generate_password(&PasswordConfig::alphanumeric(72)?)?;
+        let hashed = hash_bcrypt(&password)?;
+        assert!(verify_bcrypt(&password, &hashed)?);
+
+        let oversized = format!("{password}€");
+        assert!(hash_bcrypt(&oversized).is_err());
+        assert!(verify_bcrypt(&oversized, &hashed).is_err());
         Ok(())
     }
 

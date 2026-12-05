@@ -56,7 +56,7 @@ Options:
           Generate a standard English BIP-39 mnemonic phrase. Omitting the count defaults to 12 words.
 
   -b, --bcrypt
-          Hash the generated password using Bcrypt
+          Hash the generated password using Bcrypt (up to 72 bytes)
 
   -k, --pbkdf2
           Hash the generated password using PBKDF2
@@ -65,7 +65,7 @@ Options:
           Hash the generated password using SHA512
 
   -c, --charset <symbols>
-          Symbols to use for password generation. Passwords keep symbols sparse and never start with a symbol.
+          Symbols to use for password generation. ASCII letters, digits, whitespace, and control characters are invalid. Passwords keep symbols sparse and never start with a symbol.
 
   -j, --json
           Output as JSON
@@ -113,6 +113,9 @@ Create a password and hash it using Bcrypt:
 pwgen2 -b
 ```
 > useful for generating passwords for htpasswd
+
+Bcrypt accepts passwords up to 72 bytes. Multibyte symbols can reach that limit
+before the requested character count reaches 72.
 
 Create passwords as JSON:
 

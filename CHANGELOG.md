@@ -8,6 +8,9 @@ Changelog
 - Added signed release preparation, a CI gate, and verified publication to GitHub, crates.io, and GHCR.
 - Limited CI token permissions and kept generated passwords out of unit test logs.
 - Added a security policy with private vulnerability reporting instructions.
+- Reject bcrypt passwords over 72 bytes during hashing and verification.
+- Reject ASCII letters, digits, whitespace, and control characters in custom symbol sets.
+- Return a normal write error when a mnemonic's output pipe closes.
 
 ## 0.8.2
 - Added Debian (`.deb`) packages to releases, for both x86_64 and aarch64, alongside the existing RPMs.

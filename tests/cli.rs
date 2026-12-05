@@ -103,6 +103,54 @@ fn test_multibyte_custom_symbol_does_not_panic() -> Result<()> {
 }
 
 #[test]
+fn test_invalid_custom_symbols_are_rejected() -> Result<()> {
+    for (charset, reason) in [
+        ("abcdefghijklmnopqrstuvwxyz", "ASCII letters and digits"),
+        ("0", "ASCII letters and digits"),
+        ("\n", "whitespace or control characters"),
+        ("\u{1b}", "whitespace or control characters"),
+    ] {
+        cargo_cmd()?
+            .args(["--charset", charset, "4"])
+            .assert()
+            .failure()
+            .stdout("")
+            .stderr(predicate::str::contains(reason));
+    }
+    Ok(())
+}
+
+#[test]
+fn test_bcrypt_rejects_passwords_over_72_bytes() -> Result<()> {
+    let cases: [&[&str]; 2] = [&["--bcrypt", "73"], &["--bcrypt", "--charset", "€", "72"]];
+    for args in cases {
+        cargo_cmd()?
+            .args(args)
+            .assert()
+            .failure()
+            .stdout("")
+            .stderr(predicate::str::contains("72 bytes"));
+    }
+    Ok(())
+}
+
+#[test]
+fn test_mnemonic_handles_closed_stdout() -> Result<()> {
+    let cases: [&[&str]; 2] = [&["--mnemonic"], &["--mnemonic", "--json"]];
+    for args in cases {
+        let (reader, writer) = std::io::pipe()?;
+        drop(reader);
+        let output = std::process::Command::new(assert_cmd::cargo::cargo_bin!("pwgen2"))
+            .args(args)
+            .stdout(writer)
+            .output()?;
+        assert_eq!(output.status.code(), Some(1));
+        assert!(output.stderr.starts_with(b"Error:"));
+    }
+    Ok(())
+}
+
+#[test]
 fn test_create_mnemonic_defaults_to_twelve_words() -> Result<()> {
     let mut cmd = cargo_cmd()?;
     let output = cmd.arg("-m").assert().get_output().stdout.clone();

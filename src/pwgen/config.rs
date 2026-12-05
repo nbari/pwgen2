@@ -8,6 +8,8 @@ pub enum PasswordConfigError {
     LengthTooShortForSets { length: u8, sets_count: u8 },
     PinLengthTooShort,
     EmptyCustomCharset,
+    AlphanumericCustomSymbol,
+    WhitespaceOrControlCustomSymbol,
     MissingNonSymbolCharacters,
     EmptyCharacterPool(&'static str),
 }
@@ -30,6 +32,15 @@ impl std::fmt::Display for PasswordConfigError {
                 write!(
                     f,
                     "Custom symbol charset must contain at least one character."
+                )
+            }
+            Self::AlphanumericCustomSymbol => {
+                write!(f, "Custom symbols must exclude ASCII letters and digits.")
+            }
+            Self::WhitespaceOrControlCustomSymbol => {
+                write!(
+                    f,
+                    "Custom symbols must exclude whitespace or control characters."
                 )
             }
             Self::MissingNonSymbolCharacters => write!(
@@ -277,6 +288,12 @@ impl PasswordConfig {
             let source = self.charset.as_deref().unwrap_or(DEFAULT_CHARSETS.symbols);
             if source.is_empty() {
                 return Err(PasswordConfigError::EmptyCustomCharset);
+            }
+            if source.chars().any(|c| c.is_ascii_alphanumeric()) {
+                return Err(PasswordConfigError::AlphanumericCustomSymbol);
+            }
+            if source.chars().any(|c| c.is_whitespace() || c.is_control()) {
+                return Err(PasswordConfigError::WhitespaceOrControlCustomSymbol);
             }
             source.chars().collect()
         } else {
