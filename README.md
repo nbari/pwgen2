@@ -146,6 +146,19 @@ pwgen2 -m -j
 
 Mnemonic mode is mutually exclusive with password generation, custom symbol sets, and hash options.
 
+## Kubernetes
+
+The image at `ghcr.io/nbari/pwgen2` runs on Linux AMD64 and ARM64 nodes.
+Use a release tag or the digest reported by the **Kubernetes image** workflow.
+
+```sh
+kubectl -n default run pwgen2 --rm -i --restart=Never \
+  --image=ghcr.io/nbari/pwgen2@sha256:<index-digest> -- --version
+```
+
+For a private GHCR package, configure an image pull secret in the pod's
+namespace. Kubernetes stores the CLI's stdout in pod logs.
+
 ## Releasing
 
 See [RELEASING.md](RELEASING.md) for release preparation, publishing, and download verification.

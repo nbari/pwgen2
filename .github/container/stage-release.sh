@@ -4,6 +4,18 @@ set -euo pipefail
 package=${PACKAGE:?Expected a package name}
 version=${VERSION:?Expected a release version}
 image="ghcr.io/${GITHUB_REPOSITORY,,}"
+mode=${1:-release}
+case "$mode" in
+    release)
+        candidate="$image:sha-$GITHUB_SHA"
+        tag="$image:$version"
+        ;;
+    snapshot)
+        candidate="$image:snapshot-build-$GITHUB_SHA"
+        tag="$image:snapshot-$GITHUB_SHA"
+        ;;
+    *) echo "Expected release or snapshot mode." >&2; exit 1 ;;
+esac
 
 lookup_digest() {
     local ref=$1 result
@@ -28,7 +40,6 @@ for pair in amd64:x86_64 arm64:aarch64; do
     chmod 0555 "$dir/pwgen2"
 done
 
-candidate="$image:sha-$GITHUB_SHA"
 # An initial read can be denied before GHCR creates the package. Only the
 # commit-scoped staging tag can be written before the version lookup succeeds.
 if ! staged="$(lookup_digest "$candidate")" || [[ -z "$staged" ]]; then
@@ -44,7 +55,7 @@ if ! staged="$(lookup_digest "$candidate")" || [[ -z "$staged" ]]; then
         --tag "$candidate" --output type=registry,oci-mediatypes=true,rewrite-timestamp=true "$context"
     staged="$(lookup_digest "$candidate")"
 fi
-digest="$(lookup_digest "$image:$version")"
+digest="$(lookup_digest "$tag")"
 publish=false
 if [[ -z "$digest" ]]; then
     digest="$staged"
@@ -77,4 +88,4 @@ for arch in amd64 arm64; do
         bash .github/container/smoke-test.sh "$variant" "$version"
     fi
 done
-printf 'image=%s\ndigest=%s\npublish=%s\n' "$image" "$digest" "$publish" >>"$GITHUB_OUTPUT"
+printf 'image=%s\ndigest=%s\npublish=%s\ntag=%s\n' "$image" "$digest" "$publish" "$tag" >>"$GITHUB_OUTPUT"

@@ -16,6 +16,10 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Install RPM tools
+      shell: bash
+      run: sudo apt-get install -y rpm
+
     # Compiling both tools dominates the job, so the installed binaries are cached; the
     # key holds the pinned versions, so bumping a version below installs it afresh, and the
     # compiler version, so a binary built by another compiler is never restored.
